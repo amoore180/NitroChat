@@ -19,6 +19,7 @@ struct ChatView: View {
     @State private var photoItem: PhotosPickerItem?
     @State private var viewerImage: ImagePreview?
     @State private var showInfo = false
+    @State private var showCall = false
     @State private var voice = VoiceRecorder()
     @State private var recordingStartedAt: Date?
     @State private var showPhotoDeniedAlert = false
@@ -62,6 +63,9 @@ struct ChatView: View {
         .fullScreenCover(item: $viewerImage) { preview in
             ImageViewer(data: preview.data)
         }
+        .fullScreenCover(isPresented: $showCall) {
+            CallView(conversationID: conversationID)
+        }
         .photosPicker(isPresented: $showPhotoPicker, selection: $photoItem, matching: .images)
         .onChange(of: photoItem) { _, item in
             guard let item else { return }
@@ -83,30 +87,36 @@ struct ChatView: View {
                         ForEach(Array(section.messages.enumerated()), id: \.element.id) { index, message in
                             let previous = index > 0 ? section.messages[index - 1] : nil
                             let next = index + 1 < section.messages.count ? section.messages[index + 1] : nil
-                            MessageBubble(
-                                message: message,
-                                showTime: isEndOfGroup(message, next: next),
-                                isPlayingAudio: voice.playingMessageID == message.id,
-                                onTapImage: {
-                                    if let data = message.imageData {
-                                        viewerImage = ImagePreview(data: data)
+                            if let callDuration = message.callDuration {
+                                CallEntryView(duration: callDuration)
+                                    .padding(.vertical, 8)
+                                    .id(message.id)
+                            } else {
+                                MessageBubble(
+                                    message: message,
+                                    showTime: isEndOfGroup(message, next: next),
+                                    isPlayingAudio: voice.playingMessageID == message.id,
+                                    onTapImage: {
+                                        if let data = message.imageData {
+                                            viewerImage = ImagePreview(data: data)
+                                        }
+                                    },
+                                    onTapAudio: {
+                                        if let data = message.audioData {
+                                            voice.togglePlayback(of: data, messageID: message.id)
+                                        }
+                                    },
+                                    onRemoveReaction: {
+                                        withAnimation(.snappy) {
+                                            store.setReaction(nil, for: message.id, in: conversationID)
+                                        }
                                     }
-                                },
-                                onTapAudio: {
-                                    if let data = message.audioData {
-                                        voice.togglePlayback(of: data, messageID: message.id)
-                                    }
-                                },
-                                onRemoveReaction: {
-                                    withAnimation(.snappy) {
-                                        store.setReaction(nil, for: message.id, in: conversationID)
-                                    }
-                                }
-                            )
-                            .padding(.top, isStartOfGroup(message, previous: previous) ? 10 : 2)
-                            .padding(.bottom, message.reaction != nil ? 10 : 0)
-                            .contextMenu { messageMenu(for: message) }
-                            .id(message.id)
+                                )
+                                .padding(.top, isStartOfGroup(message, previous: previous) ? 10 : 2)
+                                .padding(.bottom, message.reaction != nil ? 10 : 0)
+                                .contextMenu { messageMenu(for: message) }
+                                .id(message.id)
+                            }
                         }
                     }
                     if store.typingConversationID == conversation.id {
@@ -146,6 +156,14 @@ struct ChatView: View {
                     header(for: conversation)
                 }
                 .buttonStyle(.plain)
+            }
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    showCall = true
+                } label: {
+                    Image(systemName: "phone.fill")
+                }
+                .accessibilityLabel("Call")
             }
         }
     }
@@ -477,6 +495,22 @@ struct ChatView: View {
 private struct MessageSection {
     let day: Date
     let messages: [Message]
+}
+
+// MARK: - Call Entry
+
+private struct CallEntryView: View {
+    let duration: Double
+
+    var body: some View {
+        Label("Call ended · \(formatVoiceDuration(duration))", systemImage: "phone.down.fill")
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(.secondary)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 6)
+            .background(Capsule().fill(Color(.secondarySystemBackground)))
+            .frame(maxWidth: .infinity, alignment: .center)
+    }
 }
 
 // MARK: - Message Bubble

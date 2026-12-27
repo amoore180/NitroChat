@@ -140,6 +140,14 @@ final class ChatStore {
         scheduleReply(for: id, prompt: "[Voice message]")
     }
 
+    func logCall(duration: Double, in id: UUID) {
+        guard let cIndex = conversations.firstIndex(where: { $0.id == id }) else { return }
+        conversations[cIndex].messages.append(
+            Message(callDuration: max(0, duration), isFromMe: true)
+        )
+        save()
+    }
+
     func editMessage(_ messageID: UUID, in id: UUID, text: String) {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty,

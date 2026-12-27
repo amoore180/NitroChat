@@ -11,6 +11,7 @@ struct Message: Identifiable, Codable, Hashable {
     var imageData: Data?
     var audioData: Data?
     var audioDuration: Double?
+    var callDuration: Double?
     var isFromMe = false
     var date = Date()
     var reaction: String?
@@ -18,7 +19,7 @@ struct Message: Identifiable, Codable, Hashable {
     var isDeleted = false
 
     enum CodingKeys: String, CodingKey {
-        case id, text, imageData, audioData, audioDuration, isFromMe, date, reaction, editedAt, isDeleted
+        case id, text, imageData, audioData, audioDuration, callDuration, isFromMe, date, reaction, editedAt, isDeleted
     }
 
     init(
@@ -26,6 +27,7 @@ struct Message: Identifiable, Codable, Hashable {
         imageData: Data? = nil,
         audioData: Data? = nil,
         audioDuration: Double? = nil,
+        callDuration: Double? = nil,
         isFromMe: Bool,
         date: Date = Date(),
         reaction: String? = nil,
@@ -36,6 +38,7 @@ struct Message: Identifiable, Codable, Hashable {
         self.imageData = imageData
         self.audioData = audioData
         self.audioDuration = audioDuration
+        self.callDuration = callDuration
         self.isFromMe = isFromMe
         self.date = date
         self.reaction = reaction
@@ -50,6 +53,7 @@ struct Message: Identifiable, Codable, Hashable {
         imageData = try container.decodeIfPresent(Data.self, forKey: .imageData)
         audioData = try container.decodeIfPresent(Data.self, forKey: .audioData)
         audioDuration = try container.decodeIfPresent(Double.self, forKey: .audioDuration)
+        callDuration = try container.decodeIfPresent(Double.self, forKey: .callDuration)
         isFromMe = try container.decodeIfPresent(Bool.self, forKey: .isFromMe) ?? false
         date = try container.decodeIfPresent(Date.self, forKey: .date) ?? Date()
         reaction = try container.decodeIfPresent(String.self, forKey: .reaction)
@@ -76,6 +80,9 @@ struct Conversation: Identifiable, Codable, Hashable {
     var previewText: String {
         guard let last = messages.last else { return "No messages yet" }
         if last.isDeleted { return "Message deleted" }
+        if let callDuration = last.callDuration {
+            return "📞 Call ended · \(formatVoiceDuration(callDuration))"
+        }
         var body = last.text
         if last.imageData != nil {
             body = body.isEmpty ? "📷 Photo" : "📷 \(body)"
