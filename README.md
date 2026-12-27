@@ -17,11 +17,10 @@ A zero-dependency single-page app (plain HTML/CSS/JS) with its own local account
 - Each account has its own conversations, accent color and settings.
 - Text messages with on-device replies, reactions, edit/delete, photo messages (compressed in-browser), voice messages (MediaRecorder), pinned chats, search, unread badges, chat info and settings.
 
-### Put it on GitHub Pages
+### Live site
 
-1. Push this repository to GitHub.
-2. In the repository: **Settings → Pages**.
-3. Under **Build and deployment**, choose **Deploy from a branch**, branch `main`, folder `/docs`, then **Save**.
-4. Your app is live at `https://<your-username>.github.io/<repo-name>/`.
+The web app is live at **https://amoore180.github.io/NitroChat/** (it is published from the `amoore180.github.io` repository, in its `NitroChat/` folder).
 
-To try it locally, serve the `docs` folder with any static server, for example `python3 -m http.server -d docs` and open `http://localhost:8000`.
+To update it, copy the files in `docs/` into `NitroChat/` of the `amoore180.github.io` repository and push.
+
+To serve the `docs` folder locally instead, run `python3 -m http.server -d docs` and open `http://localhost:8000`.
